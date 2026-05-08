@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MKJ1101 · Live Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#040810;--bg2:#070e1a;--border:#0d2040;--accent:#00e5ff;--green:#00ff88;--red:#ff3355;--yellow:#ffd700;--dim:#4a6a8a;--text:#c8dff0;--mono:'Share Tech Mono',monospace;--head:'Orbitron',monospace;--body:'Rajdhani',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.012) 2px,rgba(0,229,255,.012) 4px);pointer-events:none;z-index:9999;}
+#tokenModal{position:fixed;inset:0;background:#000d;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;}
+#tokenBox{background:#060f1c;border:1px solid var(--accent);border-radius:6px;padding:22px;width:100%;max-width:430px;}
+#tokenBox h2{font-family:var(--head);font-size:13px;color:var(--accent);letter-spacing:2px;margin-bottom:14px;}
+#tokenBox p{font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.9;margin-bottom:12px;}
+#tokenBox a{color:var(--accent);}
+#tokenBox code{color:var(--yellow);}
+#tokenInp{width:100%;background:#040810;border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:9px 11px;border-radius:3px;margin:8px 0 14px;}
+#tokenInp:focus{outline:none;border-color:var(--accent);}
+#tokenBtn{width:100%;background:var(--accent);color:#000;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:2px;padding:10px;border:none;border-radius:3px;cursor:pointer;}
+#tokenErr{font-family:var(--mono);font-size:10px;color:var(--red);margin-top:8px;display:none;}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:linear-gradient(90deg,#040810,#060f1c,#040810);position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--head);font-size:12px;font-weight:900;color:var(--accent);letter-spacing:3px;text-shadow:0 0 16px var(--accent);}
+.logo em{color:var(--green);font-style:normal;}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1px;margin-top:2px;}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+#clock{font-family:var(--mono);font-size:16px;color:var(--yellow);letter-spacing:2px;}
+#mktBadge{font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:2px 7px;border-radius:2px;font-weight:700;}
+.s-open{background:#00ff8812;color:var(--green);border:1px solid var(--green);}
+.s-closed{background:#ff335512;color:var(--red);border:1px solid var(--red);}
+.s-pre{background:#ffd70012;color:var(--yellow);border:1px solid var(--yellow);}
+.idx-bar{display:flex;overflow-x:auto;border-bottom:1px solid var(--border);background:var(--bg2);}
+.idx-bar::-webkit-scrollbar{display:none;}
+.ii{display:flex;flex-direction:column;align-items:center;padding:6px 12px;border-right:1px solid var(--border);min-width:100px;}
+.ii .n{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:1px;}
+.ii .v{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text);margin:2px 0;}
+.ii .c{font-size:10px;font-weight:700;font-family:var(--mono);}
+.up{color:var(--green);}.dn{color:var(--red);}.neu{color:var(--dim);}
+#pill{display:flex;align-items:center;gap:7px;padding:5px 14px;border-bottom:1px solid var(--border);background:var(--bg2);font-family:var(--mono);font-size:10px;color:var(--dim);}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.dot-g{background:var(--green);box-shadow:0 0 6px var(--green);animation:pg 1.5s infinite;}
+.dot-r{background:var(--red);box-shadow:0 0 6px var(--red);}
+.dot-y{background:var(--yellow);box-shadow:0 0 6px var(--yellow);animation:pg 1s infinite;}
+@keyframes pg{0%,100%{opacity:1;}50%{opacity:.3;}}
+#errBox{display:none;margin:8px 12px;padding:10px 12px;background:#150005;border:1px solid var(--red);border-radius:4px;font-family:var(--mono);font-size:11px;color:#ff8899;line-height:1.9;}
+.ctrl{display:flex;gap:6px;padding:7px 12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.sg{display:flex;border:1px solid var(--border);border-radius:3px;overflow:hidden;}
+.sb{background:transparent;border:none;color:var(--dim);font-family:var(--mono);font-size:9px;padding:5px 10px;cursor:pointer;letter-spacing:1px;transition:all .15s;border-right:1px solid var(--border);}
+.sb:last-child{border-right:none;}
+.sb.on{background:var(--accent);color:#000;font-weight:700;}
+.sb:not(.on):hover{background:#0d2040;color:var(--accent);}
+.fl{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1px;}
+.rbtn{margin-left:auto;display:flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:9px;padding:5px 11px;border-radius:3px;cursor:pointer;letter-spacing:1px;transition:all .15s;}
+.rbtn:hover{background:var(--accent);color:#000;}
+.rbtn.spin svg{animation:sp .6s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.tkbtn{display:flex;align-items:center;gap:4px;background:transparent;border:1px solid var(--dim);color:var(--dim);font-family:var(--mono);font-size:8px;padding:4px 8px;border-radius:3px;cursor:pointer;letter-spacing:1px;}
+.tkbtn:hover{border-color:var(--yellow);color:var(--yellow);}
+.tip{margin:8px 12px;padding:7px 11px;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:3px;font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.5;}
+.sechdr{display:flex;align-items:center;gap:7px;padding:5px 12px;background:#060d18;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:2px;}
+.sechdr b{color:var(--accent);}
+.tw{overflow-x:auto;padding:8px 10px;}
+table{width:100%;border-collapse:collapse;}
+thead tr{border-bottom:2px solid var(--accent);}
+th{font-family:var(--mono);font-size:8px;color:var(--accent);letter-spacing:1.5px;text-align:left;padding:5px 7px;white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:#fff;}
+th.sa::after{content:' ▲';font-size:7px;}th.sd::after{content:' ▼';font-size:7px;}
+tbody tr{border-bottom:1px solid #0b1c2e;transition:background .1s;animation:ri .25s ease both;}
+@keyframes ri{from{opacity:0;transform:translateX(-5px);}to{opacity:1;transform:translateX(0);}}
+tbody tr:hover{background:#091828;}
+td{padding:6px 7px;white-space:nowrap;vertical-align:middle;}
+.sc{display:flex;flex-direction:column;}
+.sn{font-family:var(--mono);font-size:12px;font-weight:700;color:#e8f4ff;}
+.sf{font-size:9px;color:var(--dim);max-width:130px;overflow:hidden;text-overflow:ellipsis;}
+.eb{display:inline-block;font-family:var(--mono);font-size:7px;padding:1px 4px;border-radius:2px;font-weight:700;letter-spacing:1px;margin-top:2px;background:#001a3a;color:#5599ff;border:1px solid #1144aa;}
+.pv{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);}
+.cc{font-family:var(--mono);font-size:11px;font-weight:700;}
+.mb{display:flex;align-items:center;gap:4px;min-width:100px;}
+.bt{flex:1;height:5px;background:#0d2040;border-radius:3px;overflow:hidden;}
+.bf{height:100%;border-radius:3px;}
+.bv{font-family:var(--mono);font-size:10px;min-width:26px;text-align:right;}
+.sig{display:inline-flex;align-items:center;gap:2px;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:1px;padding:2px 6px;border-radius:3px;white-space:nowrap;}
+.sSB{background:#00ff8820;color:var(--green);border:1px solid var(--green);animation:pg2 2s infinite;}
+.sB{background:#00cc6615;color:#00cc66;border:1px solid #00cc66;}
+.sN{background:#4a6a8a15;color:var(--dim);border:1px solid var(--dim);}
+.sSE{background:#ff335515;color:var(--red);border:1px solid var(--red);}
+.sSSE{background:#ff335522;color:var(--red);border:1px solid var(--red);animation:pg2 2s infinite;}
+@keyframes pg2{0%,100%{box-shadow:0 0 4px currentColor;}50%{box-shadow:0 0 10px currentColor;}}
+.rc{display:flex;align-items:center;gap:3px;font-family:var(--mono);font-size:9px;}
+.rt{width:46px;height:3px;background:#0d2040;border-radius:2px;position:relative;overflow:hidden;}
+.rf{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));}
+.lw{display:flex;flex-direction:column;align-items:center;gap:12px;padding:50px 20px;}
+.lr{width:40px;height:40px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;}
+.lt{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--accent);animation:bk 1s steps(1) infinite;}
+@keyframes bk{50%{opacity:0;}}
+footer{text-align:center;padding:12px;font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:1px;border-top:1px solid var(--border);line-height:1.9;}
+footer b{color:var(--accent);}
+::-webkit-scrollbar{width:3px;height:3px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div id="tokenModal">
+  <div id="tokenBox">
+    <h2>⚡ MKJ1101 · CONNECT UPSTOX</h2>
+    <p>
+      This scanner uses your <b>Upstox API</b> — same one as your OI Tracker.<br><br>
+      <b>Get your token in 30 seconds:</b><br>
+      1. Open <a href="https://account.upstox.com/developer/apps" target="_blank">account.upstox.com/developer/apps</a><br>
+      2. Click your app → <b>Get Token</b><br>
+      3. Copy the <code>access_token</code> value<br>
+      4. Paste below and tap CONNECT<br><br>
+      Token is saved in your browser. Refresh daily.
+    </p>
+    <input id="tokenInp" type="text" placeholder="eyJhbGciOiJ..." autocomplete="off"/>
+    <div id="tokenErr">⚠ Must start with eyJ... — check and retry.</div>
+    <button id="tokenBtn" onclick="saveToken()">⚡ CONNECT &amp; LOAD DATA</button>
+  </div>
+</div>
+
+<header>
+  <div>
+    <div class="logo">MKJ<em>1101</em> · SCANNER</div>
+    <div class="logo-sub">NSE INTRADAY MOMENTUM · UPSTOX LIVE</div>
+  </div>
+  <div class="hdr-r">
+    <div id="clock">--:--:--</div>
+    <div id="mktBadge" class="s-closed">○ MARKET CLOSED</div>
+  </div>
+</header>
+
+<div class="idx-bar" id="idxBar">
+  <div class="ii"><div class="n">NIFTY 50</div><div class="v">—</div><div class="c neu">—</div></div>
+  <div class="ii"><div class="n">BANKNIFTY</div><div class="v">—</div><div class="c neu">—</div></div>
+  <div class="ii"><div class="n">SENSEX</div><div class="v">—</div><div class="c neu">—</div></div>
+  <div class="ii"><div class="n">NIFTY IT</div><div class="v">—</div><div class="c neu">—</div></div>
+  <div class="ii"><div class="n">VIX</div><div class="v">—</div><div class="c neu">—</div></div>
+</div>
+
+<div id="pill"><div class="dot dot-y" id="dot"></div><span id="pillTxt">Waiting for Upstox token...</span></div>
+<div id="errBox"></div>
+
+<div class="ctrl">
+  <span class="fl">SIGNAL:</span>
+  <div class="sg">
+    <button class="sb on" onclick="sf('signal','ALL',this)">ALL</button>
+    <button class="sb" onclick="sf('signal','BUY',this)">BUY</button>
+    <button class="sb" onclick="sf('signal','SELL',this)">SELL</button>
+  </div>
+  <span class="fl">SORT:</span>
+  <div class="sg">
+    <button class="sb on" onclick="ss('momentum',this)">MOMENTUM</button>
+    <button class="sb" onclick="ss('changePct',this)">CHG%</button>
+    <button class="sb" onclick="ss('vol',this)">VOLUME</button>
+    <button class="sb" onclick="ss('rsi',this)">RSI</button>
+  </div>
+  <button class="tkbtn" onclick="resetToken()">🔑 TOKEN</button>
+  <button class="rbtn" id="rbtn" onclick="loadAll()">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    REFRESH
+  </button>
+</div>
+
+<div class="tip">⚡ <span id="tipTxt">Momentum tip will appear after data loads.</span></div>
+<div class="sechdr"><div class="dot dot-g"></div><b id="cnt">—</b> STOCKS · <b>NSE LIVE</b> · UPSTOX API</div>
+<div class="tw"><div id="tbl"><div class="lw"><div class="lr"></div><div class="lt">AWAITING TOKEN...</div></div></div></div>
+
+<footer>
+  <b>MKJ1101</b> · MANJIT JAGOAR · NSE INTRADAY MOMENTUM SCANNER<br>
+  DATA: UPSTOX API v2 · REAL-TIME DURING MARKET HOURS (9:15–15:30 IST)<br>
+  <span style="color:#152030">NOT SEBI REGISTERED · EDUCATIONAL USE ONLY · TRADE AT YOUR OWN RISK</span>
+</footer>
+
+<script>
+const STOCKS=[
+  {s:'RELIANCE',  k:'NSE_EQ|INE002A01018',n:'Reliance Industries', sec:'Energy'},
+  {s:'HDFCBANK',  k:'NSE_EQ|INE040A01034',n:'HDFC Bank',           sec:'Banking'},
+  {s:'TCS',       k:'NSE_EQ|INE467B01029',n:'TCS',                 sec:'IT'},
+  {s:'INFY',      k:'NSE_EQ|INE009A01021',n:'Infosys',             sec:'IT'},
+  {s:'ICICIBANK', k:'NSE_EQ|INE090A01021',n:'ICICI Bank',          sec:'Banking'},
+  {s:'SBIN',      k:'NSE_EQ|INE062A01020',n:'SBI',                 sec:'Banking'},
+  {s:'BAJFINANCE',k:'NSE_EQ|INE296A01024',n:'Bajaj Finance',       sec:'NBFC'},
+  {s:'AXISBANK',  k:'NSE_EQ|INE238A01034',n:'Axis Bank',           sec:'Banking'},
+  {s:'KOTAKBANK', k:'NSE_EQ|INE237A01028',n:'Kotak Mahindra Bank', sec:'Banking'},
+  {s:'LT',        k:'NSE_EQ|INE018A01030',n:'Larsen & Toubro',     sec:'Infra'},
+  {s:'WIPRO',     k:'NSE_EQ|INE075A01022',n:'Wipro',               sec:'IT'},
+  {s:'HCLTECH',   k:'NSE_EQ|INE860A01027',n:'HCL Technologies',    sec:'IT'},
+  {s:'MARUTI',    k:'NSE_EQ|INE585B01010',n:'Maruti Suzuki',       sec:'Auto'},
+  {s:'TATAMOTORS',k:'NSE_EQ|INE155A01022',n:'Tata Motors',         sec:'Auto'},
+  {s:'SUNPHARMA', k:'NSE_EQ|INE044A01036',n:'Sun Pharma',          sec:'Pharma'},
+  {s:'DRREDDY',   k:'NSE_EQ|INE089A01031',n:"Dr Reddy's",          sec:'Pharma'},
+  {s:'ONGC',      k:'NSE_EQ|INE213A01029',n:'ONGC',                sec:'Energy'},
+  {s:'NTPC',      k:'NSE_EQ|INE733E01010',n:'NTPC',                sec:'Power'},
+  {s:'POWERGRID', k:'NSE_EQ|INE752E01010',n:'Power Grid',          sec:'Power'},
+  {s:'ADANIPORTS',k:'NSE_EQ|INE742F01042',n:'Adani Ports',         sec:'Infra'},
+  {s:'ADANIENT',  k:'NSE_EQ|INE423A01024',n:'Adani Enterprises',   sec:'Conglom.'},
+  {s:'TATASTEEL', k:'NSE_EQ|INE081A01020',n:'Tata Steel',          sec:'Metals'},
+  {s:'JSWSTEEL',  k:'NSE_EQ|INE019A01038',n:'JSW Steel',           sec:'Metals'},
+  {s:'HINDALCO',  k:'NSE_EQ|INE038A01020',n:'Hindalco',            sec:'Metals'},
+  {s:'VEDL',      k:'NSE_EQ|INE205A01025',n:'Vedanta',             sec:'Metals'},
+  {s:'COALINDIA', k:'NSE_EQ|INE522F01014',n:'Coal India',          sec:'Mining'},
+  {s:'BPCL',      k:'NSE_EQ|INE029A01011',n:'BPCL',                sec:'Energy'},
+  {s:'BHARTIARTL',k:'NSE_EQ|INE397D01024',n:'Bharti Airtel',       sec:'Telecom'},
+  {s:'ITC',       k:'NSE_EQ|INE154A01025',n:'ITC',                 sec:'FMCG'},
+  {s:'BRITANNIA', k:'NSE_EQ|INE216A01030',n:'Britannia',           sec:'FMCG'},
+  {s:'NESTLEIND', k:'NSE_EQ|INE239A01016',n:'Nestle India',        sec:'FMCG'},
+  {s:'ASIANPAINT',k:'NSE_EQ|INE021A01026',n:'Asian Paints',        sec:'FMCG'},
+  {s:'EICHERMOT', k:'NSE_EQ|INE066A01021',n:'Eicher Motors',       sec:'Auto'},
+  {s:'BAJAJFINSV',k:'NSE_EQ|INE918I01026',n:'Bajaj Finserv',       sec:'NBFC'},
+  {s:'INDUSINDBK',k:'NSE_EQ|INE095A01012',n:'IndusInd Bank',       sec:'Banking'},
+  {s:'TECHM',     k:'NSE_EQ|INE669C01036',n:'Tech Mahindra',       sec:'IT'},
+  {s:'CIPLA',     k:'NSE_EQ|INE059A01026',n:'Cipla',               sec:'Pharma'},
+  {s:'DIVISLAB',  k:'NSE_EQ|INE361B01024',n:"Divi's Labs",         sec:'Pharma'},
+  {s:'ULTRACEMCO',k:'NSE_EQ|INE481G01011',n:'UltraTech Cement',    sec:'Cement'},
+  {s:'PIDILITIND',k:'NSE_EQ|INE318A01026',n:'Pidilite',            sec:'Chemicals'},
+  {s:'APOLLOHOSP',k:'NSE_EQ|INE437A01024',n:'Apollo Hospitals',    sec:'Healthcare'},
+  {s:'LTIM',      k:'NSE_EQ|INE214T01019',n:'LTIMindtree',         sec:'IT'},
+  {s:'HEROMOTOCO',k:'NSE_EQ|INE158A01026',n:'Hero MotoCorp',       sec:'Auto'},
+  {s:'TRENT',     k:'NSE_EQ|INE849A01020',n:'Trent',               sec:'Retail'},
+  {s:'ZOMATO',    k:'NSE_EQ|INE758T01015',n:'Zomato',              sec:'Internet'},
+  {s:'HAL',       k:'NSE_EQ|INE066F01012',n:'HAL',                 sec:'Defence'},
+  {s:'BEL',       k:'NSE_EQ|INE263A01024',n:'Bharat Electronics',  sec:'Defence'},
+  {s:'DMART',     k:'NSE_EQ|INE192R01011',n:'DMart',               sec:'Retail'},
+  {s:'GRASIM',    k:'NSE_EQ|INE047A01021',n:'Grasim',              sec:'Cement'},
+  {s:'MOTHERSON', k:'NSE_EQ|INE775A01035',n:'Motherson',           sec:'Auto'},
+];
+const IDX=[
+  {n:'NIFTY 50', k:'NSE_INDEX|Nifty 50'},
+  {n:'BANKNIFTY',k:'NSE_INDEX|Nifty Bank'},
+  {n:'SENSEX',   k:'BSE_INDEX|SENSEX'},
+  {n:'NIFTY IT', k:'NSE_INDEX|Nifty IT'},
+  {n:'VIX',      k:'NSE_INDEX|India VIX'},
+];
+const TIPS=[
+  'Strong momentum + high volume = best intraday setup.',
+  'Wait for 9:30 AM 15-min candle close before entry.',
+  'VIX > 18: reduce position size — high whipsaw risk.',
+  'Book 50% profit at 1:1.5 R:R, trail the rest.',
+  'RSI 55–68 + Price > Open = ideal momentum zone.',
+  'Best windows: 9:30–11:00 AM and 1:30–2:45 PM IST.',
+  'Max 1% capital risk per trade. SL before entry always.',
+];
+
+let DATA=[], filt={signal:'ALL'}, sc='momentum', sd=-1;
+let TOKEN=localStorage.getItem('mkj_token')||'';
+
+function saveToken(){
+  const t=document.getElementById('tokenInp').value.trim();
+  if(!t.startsWith('eyJ')){document.getElementById('tokenErr').style.display='block';return;}
+  TOKEN=t; localStorage.setItem('mkj_token',t);
+  document.getElementById('tokenModal').style.display='none';
+  loadAll();
+}
+function resetToken(){
+  localStorage.removeItem('mkj_token'); TOKEN='';
+  document.getElementById('tokenInp').value='';
+  document.getElementById('tokenErr').style.display='none';
+  document.getElementById('tokenModal').style.display='flex';
+}
+
+async function fetchLTP(keys){
+  const r=await fetch('https://api.upstox.com/v2/market-quote/ltp?instrument_key='+encodeURIComponent(keys.join(',')),{
+    headers:{'Authorization':'Bearer '+TOKEN,'Accept':'application/json'},
+    signal:AbortSignal.timeout(15000)
+  });
+  if(r.status===401)throw new Error('EXPIRED');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  return j.data||{};
+}
+
+function build(m,d){
+  const price=d.last_price||0, open=d.ohlc?.open||price, high=d.ohlc?.high||price, low=d.ohlc?.low||price, prev=d.ohlc?.close||price;
+  const vol=d.volume||0, chg=price-prev, chgP=prev>0?+(chg/prev*100).toFixed(2):0;
+  const rp=high!==low?+((price-low)/(high-low)*100).toFixed(1):50;
+  let rsi=40+rp*0.3+(chgP>0?Math.min(chgP*3,15):Math.max(chgP*3,-15));
+  rsi=Math.max(20,Math.min(95,+rsi.toFixed(1)));
+  let mom=0;
+  if(chgP>0)mom+=Math.min(chgP*10,35);
+  if(rsi>=55&&rsi<78)mom+=20; if(rsi>=50)mom+=8;
+  if(price>open)mom+=10; if(chgP<0)mom-=Math.min(Math.abs(chgP)*8,25); if(price<open)mom-=8;
+  mom=Math.max(0,Math.min(100,+mom.toFixed(1)));
+  let sig='N';
+  if(mom>=70)sig='SB'; else if(mom>=52)sig='B'; else if(mom<=20)sig='SSE'; else if(mom<=35)sig='SE';
+  return{s:m.s,n:m.n,sec:m.sec,price:+price.toFixed(2),open:+open.toFixed(2),high:+high.toFixed(2),low:+low.toFixed(2),chg:+chg.toFixed(2),changePct:chgP,vol,rsi,rangePct:rp,momentum:mom,sig};
+}
+
+function renderIdx(data){
+  document.getElementById('idxBar').innerHTML=IDX.map(ix=>{
+    const d=data[ix.k];
+    if(!d)return`<div class="ii"><div class="n">${ix.n}</div><div class="v">—</div><div class="c neu">—</div></div>`;
+    const v=d.last_price||0,prev=d.ohlc?.close||v,c=prev>0?(v-prev)/prev*100:0;
+    const vix=ix.n==='VIX',cls=vix?(v>15?'dn':'up'):(c>=0?'up':'dn');
+    const dv=v>=1000?v.toLocaleString('en-IN',{maximumFractionDigits:0}):v.toFixed(2);
+    return`<div class="ii"><div class="n">${ix.n}</div><div class="v">${dv}</div><div class="c ${cls}">${c>=0?'+':''}${c.toFixed(2)}%</div></div>`;
+  }).join('');
+}
+
+async function loadAll(){
+  if(!TOKEN)return;
+  busy(true);clearErr();setPill('y','Fetching from Upstox...');
+  try{const id=await fetchLTP(IDX.map(i=>i.k));renderIdx(id);}catch(e){console.warn('idx',e);}
+  const res=[]; let expired=false;
+  // Fetch all 50 stocks in ONE call — Upstox allows it
+  try{
+    const raw=await fetchLTP(STOCKS.map(x=>x.k));
+    for(const m of STOCKS){const d=raw[m.k];if(d&&d.last_price)res.push(build(m,d));}
+  }catch(e){
+    if(e.message==='EXPIRED'){expired=true;}
+    else showErr(`<b>⚠ Fetch failed:</b> ${e.message}<br><br>Check internet and tap REFRESH.`);
+  }
+  if(expired){
+    showErr(`<b>⚠ Token expired.</b><br><br>Upstox tokens reset daily. Tap <b>🔑 TOKEN</b> and paste a fresh one.`);
+    busy(false);return;
+  }
+  DATA=res;
+  if(!DATA.length){
+    showErr(`<b>⚠ No data.</b><br><br>· Market closed (9:15–15:30 IST only)<br>· Token may be invalid — tap 🔑 TOKEN<br>· Tap REFRESH and try again`);
+    busy(false);return;
+  }
+  const t=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  setPill('g',`✓ ${DATA.length} stocks · ${t} IST · Upstox Live`);
+  document.getElementById('tipTxt').textContent='⚡ '+TIPS[Math.floor(Math.random()*TIPS.length)];
+  busy(false);render();
+}
+
+function render(){
+  let d=DATA.filter(x=>{
+    if(filt.signal==='BUY'&&!['SB','B'].includes(x.sig))return false;
+    if(filt.signal==='SELL'&&!['SSE','SE'].includes(x.sig))return false;
+    return true;
+  });
+  d.sort((a,b)=>(a[sc]-b[sc])*sd);
+  document.getElementById('cnt').textContent=d.length;
+  if(!d.length){document.getElementById('tbl').innerHTML='<div style="text-align:center;padding:30px;font-family:var(--mono);font-size:11px;color:var(--dim)">No stocks match filter.</div>';return;}
+  const sigMap={SB:{cl:'sSB',icon:'▲▲',txt:'STR BUY'},B:{cl:'sB',icon:'▲',txt:'BUY'},N:{cl:'sN',icon:'●',txt:'NEUTRAL'},SE:{cl:'sSE',icon:'▼',txt:'SELL'},SSE:{cl:'sSSE',icon:'▼▼',txt:'STR SELL'}};
+  const cols=[{k:'s',l:'SYMBOL'},{k:'price',l:'LTP ₹'},{k:'changePct',l:'CHG%'},{k:'momentum',l:'MOMENTUM'},{k:'sig',l:'SIGNAL'},{k:'rsi',l:'RSI~'},{k:'rangePct',l:'DAY%'},{k:'vol',l:'VOLUME'}];
+  const ths=cols.map(c=>`<th class="${c.k===sc?(sd===-1?'sd':'sa'):''}" onclick="srt('${c.k}')">${c.l}</th>`).join('');
+  const rows=d.map((x,i)=>{
+    const up=x.changePct>=0,mc=x.momentum>=65?'#00ff88':x.momentum>=45?'#ffd700':'#ff3355';
+    const rc=x.rsi>=75?'#ff8c00':x.rsi>=55?'#00ff88':x.rsi<=30?'#ff3355':'#c8dff0';
+    const sm=sigMap[x.sig]||sigMap['N'];
+    const vf=x.vol>=1e7?(x.vol/1e7).toFixed(2)+'Cr':x.vol>=1e5?(x.vol/1e5).toFixed(1)+'L':x.vol.toLocaleString('en-IN');
+    return`<tr style="animation-delay:${Math.min(i,.02)*25}ms">
+<td><div class="sc"><div class="sn">${x.s}</div><div class="sf">${x.n}</div><span class="eb">${x.sec}</span></div></td>
+<td><div class="pv">₹${fmt(x.price)}</div><div style="font-size:8px;color:var(--dim);font-family:var(--mono)">H:${fmt(x.high)} L:${fmt(x.low)}</div></td>
+<td class="cc ${up?'up':'dn'}">${up?'+':''}${x.changePct.toFixed(2)}%<br><span style="font-size:9px">${up?'+':''}₹${Math.abs(x.chg).toFixed(2)}</span></td>
+<td><div class="mb"><div class="bt"><div class="bf" style="width:${x.momentum}%;background:${mc}"></div></div><div class="bv" style="color:${mc}">${x.momentum.toFixed(0)}</div></div></td>
+<td><span class="sig ${sm.cl}">${sm.icon} ${sm.txt}</span></td>
+<td style="color:${rc};font-family:var(--mono);font-size:12px;font-weight:700">${x.rsi.toFixed(1)}</td>
+<td><div class="rc"><div class="rt"><div class="rf" style="width:${x.rangePct}%"></div></div><span>${x.rangePct.toFixed(0)}%</span></div></td>
+<td style="font-family:var(--mono);font-size:10px;color:var(--dim)">${vf}</td>
+</tr>`;
+  }).join('');
+  document.getElementById('tbl').innerHTML=`<table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function fmt(n){return n>=1000?n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):n.toFixed(2);}
+function busy(on){if(on)document.getElementById('tbl').innerHTML='<div class="lw"><div class="lr"></div><div class="lt">FETCHING LIVE PRICES...</div></div>';document.getElementById('rbtn').classList.toggle('spin',on);}
+function setPill(c,m){document.getElementById('pillTxt').textContent=m;document.getElementById('dot').className='dot '+(c==='g'?'dot-g':c==='r'?'dot-r':'dot-y');}
+function showErr(m){const e=document.getElementById('errBox');e.innerHTML=m;e.style.display='block';setPill('r','Error');}
+function clearErr(){const e=document.getElementById('errBox');e.style.display='none';e.innerHTML='';}
+function sf(t,v,btn){filt[t]=v;btn.closest('.sg').querySelectorAll('.sb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();}
+function ss(col,btn){sc=col;sd=-1;btn.closest('.sg').querySelectorAll('.sb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();}
+function srt(col){if(sc===col)sd*=-1;else{sc=col;sd=-1;}render();}
+function ist(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));}
+function mktOpen(){const d=ist(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay();return wd>=1&&wd<=5&&m>=555&&m<=930;}
+function tick(){
+  const d=ist(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),b=document.getElementById('mktBadge');
+  document.getElementById('clock').textContent=d.toTimeString().slice(0,8);
+  const isOpen=wd>=1&&wd<=5&&m>=555&&m<=930;
+  const isPre=wd>=1&&wd<=5&&m>=540&&m<555;
+  if(isOpen){b.textContent='● MARKET OPEN';b.className='s-open';}
+  else if(isPre){b.textContent='◐ PRE-OPEN';b.className='s-pre';}
+  else{b.textContent='○ MARKET CLOSED';b.className='s-closed';}
+}
+setInterval(()=>{if(mktOpen()&&TOKEN)loadAll();},3*60*1000);
+setInterval(tick,1000);tick();
+if(TOKEN){document.getElementById('tokenModal').style.display='none';loadAll();}
+</script>
+</body>
+</html>
